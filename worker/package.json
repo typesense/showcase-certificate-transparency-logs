@@ -1,0 +1,22 @@
+{
+  "name": "showcase-certificate-transparency-logs-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reads Certificate Transparency logs and indexes each new website name into Typesense; also holds the search API and the local page server.",
+  "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "tldts": "^7.6.5",
+    "typesense": "^3.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

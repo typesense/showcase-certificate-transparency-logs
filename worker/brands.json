@@ -1,0 +1,114 @@
+[
+  {
+    "name": "PayPal",
+    "terms": [
+      "paypal"
+    ],
+    "ownedDomains": [
+      "paypal.com",
+      "paypal.me",
+      "paypalobjects.com",
+      "paypal-community.com",
+      "paypal.cn"
+    ]
+  },
+  {
+    "name": "Microsoft",
+    "terms": [
+      "microsoft",
+      "office365",
+      "outlook"
+    ],
+    "ownedDomains": [
+      "microsoft.com",
+      "office.com",
+      "office365.com",
+      "outlook.com",
+      "live.com",
+      "microsoftonline.com",
+      "azure.com",
+      "msn.com",
+      "sharepoint.com",
+      "microsoft-int.com",
+      "microsoftonline-p.com",
+      "office.net",
+      "office365.us",
+      "microsoft.us",
+      "microsoft",
+      "microsoft-falcon.net",
+      "microsoft.net"
+    ]
+  },
+  {
+    "name": "Coinbase",
+    "terms": [
+      "coinbase"
+    ],
+    "ownedDomains": [
+      "coinbase.com",
+      "cbhq.net",
+      "coinbase.net"
+    ]
+  },
+  {
+    "name": "MetaMask",
+    "terms": [
+      "metamask"
+    ],
+    "ownedDomains": [
+      "metamask.io",
+      "consensys.io",
+      "consensys.net"
+    ]
+  },
+  {
+    "name": "Netflix",
+    "terms": [
+      "netflix"
+    ],
+    "ownedDomains": [
+      "netflix.com",
+      "netflix.net",
+      "nflxvideo.net",
+      "nflxext.com",
+      "nflximg.net",
+      "netflixstudios.com"
+    ]
+  },
+  {
+    "name": "Amazon",
+    "terms": [
+      "amazon"
+    ],
+    "ownedDomains": [
+      "amazon.com",
+      "amazon.co.uk",
+      "amazon.de",
+      "amazon.in",
+      "amazon.co.jp",
+      "amazon.fr",
+      "amazon.it",
+      "amazon.es",
+      "amazon.ca",
+      "amazon.com.au",
+      "amazonaws.com",
+      "amazon.dev",
+      "amazontrust.com",
+      "a2z.com",
+      "amazonaws.com.cn",
+      "amazonaws.eu",
+      "amazonwebservices.com.cn",
+      "amazonwebservices.eu",
+      "amazongamelift.com",
+      "amazonaws-us-gov.com",
+      "amazon.science",
+      "amazonlightsail.com"
+    ],
+    "ignoreTokens": [
+      "amazonas",
+      "amazonia",
+      "amazonica",
+      "amazing"
+    ]
+  }
+]
