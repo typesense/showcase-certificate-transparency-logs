@@ -14,7 +14,10 @@
     "stats": "npm --prefix worker run stats",
     "alerts": "npm --prefix worker run alerts --",
     "test": "npm --prefix worker test",
-    "typecheck": "tsc && npm --prefix worker run typecheck"
+    "typecheck": "tsc && npm --prefix worker run typecheck",
+    "lint": "npm run lint:comments && npm run typecheck",
+    "lint:comments": "node worker/scripts/comments.ts check",
+    "lint:comments:update": "node worker/scripts/comments.ts update"
   },
   "dependencies": {
     "tldts": "^7.6.5",

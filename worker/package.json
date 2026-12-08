@@ -8,7 +8,15 @@
     "node": "26.x"
   },
   "scripts": {
+    "start": "node src/cli/worker.ts",
+    "web": "node src/cli/web.ts",
+    "search": "node src/cli/search.ts",
+    "stats": "node src/cli/stats.ts",
+    "alerts": "node src/cli/alerts.ts",
     "typecheck": "tsc",
+    "lint": "npm run lint:comments && tsc",
+    "lint:comments": "node scripts/comments.ts check",
+    "lint:comments:update": "node scripts/comments.ts update",
     "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
