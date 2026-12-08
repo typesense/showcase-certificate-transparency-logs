@@ -1,0 +1,27 @@
+{
+  "name": "showcase-certificate-transparency-logs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Search the website names on every new HTTPS certificate, live, with Typesense: a showcase built on Certificate Transparency logs.",
+  "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "worker": "npm --prefix worker start",
+    "web": "npm --prefix worker run web",
+    "search": "npm --prefix worker run search --",
+    "stats": "npm --prefix worker run stats",
+    "alerts": "npm --prefix worker run alerts --",
+    "test": "npm --prefix worker test",
+    "typecheck": "tsc && npm --prefix worker run typecheck"
+  },
+  "dependencies": {
+    "tldts": "^7.6.5",
+    "typesense": "^3.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

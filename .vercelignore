@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+worker/.env
+worker/node_modules
+
+test
+worker/scripts
+*.log
+.claude
