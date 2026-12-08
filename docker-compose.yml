@@ -1,0 +1,33 @@
+services:
+  typesense:
+    image: typesense/typesense:30.2
+    restart: unless-stopped
+    command: >
+      --data-dir /data
+      --api-key=${TYPESENSE_API_KEY:-local-dev-key}
+      --enable-cors
+    ports:
+      - "127.0.0.1:${TYPESENSE_PORT:-8108}:8108"
+    volumes:
+      - typesense-data:/data
+
+  worker:
+    build:
+      context: ./worker
+    restart: unless-stopped
+    stop_grace_period: 45s
+    depends_on:
+      - typesense
+    environment:
+      TYPESENSE_URL: http://typesense:8108
+      TYPESENSE_API_KEY: ${TYPESENSE_API_KEY:-local-dev-key}
+      CT_CONTACT: ${CT_CONTACT:-}
+      CT_LOGS: ${CT_LOGS:-names}
+      RETENTION_HOURS: ${RETENTION_HOURS:-1}
+      BATCH_SIZE: ${BATCH_SIZE:-2000}
+      BATCH_INTERVAL_MS: ${BATCH_INTERVAL_MS:-2000}
+      BRAND_MATCHING: ${BRAND_MATCHING:-off}
+      MATCH_INTERVAL_SECONDS: ${MATCH_INTERVAL_SECONDS:-10}
+
+volumes:
+  typesense-data:
