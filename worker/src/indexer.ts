@@ -131,7 +131,7 @@ export class Indexer {
         id: hostId(host.hostname),
         hostname: host.hostname,
         ...(host.unicode ? { hostname_unicode: host.unicode } : {}),
-        words: host.hostname,
+        words: host.unicode ?? host.hostname,
         skeleton: host.skeleton,
         registered_domain: host.registeredDomain,
         public_suffix: host.publicSuffix,

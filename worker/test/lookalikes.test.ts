@@ -33,7 +33,7 @@ function clientReturning(hosts: HostDocument[]): Client {
   } as unknown as Client;
 }
 
-test("search results put homoglyphs first, then high, medium and low, newest first within each", async () => {
+test("search results put exact words first, then look-alikes, longer words and typos, newest first within each", async () => {
   const hosts = [
     doc("paypak.example.com", 9),
     doc("paypal.secure-login.xyz", 8),
@@ -47,11 +47,11 @@ test("search results put homoglyphs first, then high, medium and low, newest fir
   assert.deepEqual(
     results.map((r) => [r.host.hostname, r.match.matchType, r.match.severity]),
     [
+      ["paypal-login.com", "exact", "high"],
+      ["paypal.secure-login.xyz", "exact", "medium"],
       ["xn--pypal-4ve.com", "homoglyph", "high"],
       ["paypa1.com", "homoglyph", "high"],
-      ["paypal-login.com", "exact", "high"],
       ["securepaypal.net", "embedded", "high"],
-      ["paypal.secure-login.xyz", "exact", "medium"],
       ["paypak.com", "typo", "medium"],
       ["paypak.example.com", "typo", "low"],
     ],

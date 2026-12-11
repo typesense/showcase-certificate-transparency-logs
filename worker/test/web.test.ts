@@ -9,21 +9,21 @@ import { hostnameSegments, searchResultView } from "../src/web/views.ts";
 
 const CYRILLIC_PAYPAL = "p\u0430ypal.com";
 
-test("hostnameSegments marks the matched word and keeps separators", () => {
-  assert.deepEqual(hostnameSegments("secure-paypal.example.com", "paypal"), [
+test("hostnameSegments marks the matched words and keeps separators", () => {
+  assert.deepEqual(hostnameSegments("secure-paypal.example.com", 1, 1), [
     { text: "secure-" },
     { text: "paypal", hit: true },
     { text: ".example.com" },
   ]);
 });
 
-test("hostnameSegments matches words through their skeleton", () => {
-  assert.deepEqual(hostnameSegments("paypa1-verify.com", "paypal"), [
-    { text: "paypa1", hit: true },
-    { text: "-verify.com" },
+test("hostnameSegments marks a run of words, separators included", () => {
+  assert.deepEqual(hostnameSegments("dze4wlf4tn.a1.typesense.net", 2, 3), [
+    { text: "dze4wlf4tn.a1." },
+    { text: "typesense.net", hit: true },
   ]);
-  assert.deepEqual(hostnameSegments(CYRILLIC_PAYPAL, "paypal"), [{ text: "p\u0430ypal", hit: true }, { text: ".com" }]);
-  assert.deepEqual(hostnameSegments("unrelated.org", "paypal"), [{ text: "unrelated.org" }]);
+  assert.deepEqual(hostnameSegments(CYRILLIC_PAYPAL, 0, 0), [{ text: "p\u0430ypal", hit: true }, { text: ".com" }]);
+  assert.deepEqual(hostnameSegments("unrelated.org", 5, 5), [{ text: "unrelated.org" }]);
 });
 
 test("searchResultView shows IDN hostnames in Unicode and keeps the real name", () => {
@@ -42,7 +42,7 @@ test("searchResultView shows IDN hostnames in Unicode and keeps the real name", 
       seen_at: 1,
       indexed_at: 2,
     },
-    match: { matchType: "homoglyph", severity: "high", matchedToken: "paypal" },
+    match: { matchType: "homoglyph", severity: "high", matchedToken: "p\u0430ypal", from: 0, to: 0 },
   });
   assert.equal(view.display, CYRILLIC_PAYPAL);
   assert.equal(view.punycode, "xn--pypal-4ve.com");
@@ -136,13 +136,40 @@ test("/api/search asks Typesense for one page of results and reports its total",
   searches.length = 0;
   const res = await fetch(`${base}/api/search?term=paypal`);
   const body = (await res.json()) as { found: number };
-  assert.equal(searches.length, 3);
-  assert.equal(searches[0]?.["filter_by"], "words:! paypal");
+  assert.deepEqual(
+    searches.map((s) => [s["q"], s["query_by"], s["filter_by"], s["infix"] ?? "", s["prefix"]]),
+    [
+      ["paypal", "words", "", "", false],
+      ["paypal", "skeleton", "words:! paypal", "off", false],
+      ["paypal", "skeleton", "", "", true],
+      ["paypal", "skeleton", "", "always", false],
+    ],
+  );
   for (const params of searches) {
     assert.equal(params["per_page"], 30);
     assert.equal(params["highlight_fields"], "none");
   }
-  assert.equal(body.found, 1);
+  assert.equal(body.found, 2);
+});
+
+test("/api/search takes domains and URLs, matching their words in order", async () => {
+  searches.length = 0;
+  const res = await fetch(`${base}/api/search?term=${encodeURIComponent("https://Typesense.net/")}`);
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as { term: string };
+  assert.equal(body.term, "typesense.net");
+  assert.equal(searches[0]?.["q"], '"typesense net"');
+  assert.equal(searches[1]?.["filter_by"], "words:! typesense");
+  assert.equal(searches[3]?.["q"], "typesense");
+});
+
+test("/api/search matches two-letter words exactly, with one query", async () => {
+  searches.length = 0;
+  assert.equal((await fetch(`${base}/api/search?term=ai`)).status, 200);
+  assert.deepEqual(
+    searches.map((s) => [s["q"], s["query_by"], s["num_typos"], s["prefix"]]),
+    [["ai", "words", 0, false]],
+  );
 });
 
 test("/api/recent returns the newest names with disjunctive facets", async () => {
@@ -163,7 +190,9 @@ test("bad parameters get a 400 with a reason", async () => {
   assert.equal(limit.status, 400);
   const term = await fetch(`${base}/api/search?term=a`);
   assert.equal(term.status, 400);
-  assert.match(((await term.json()) as { error: string }).error, /term must be/);
+  assert.match(((await term.json()) as { error: string }).error, /at least 2 letters or digits/);
+  const long = await fetch(`${base}/api/search?term=${"a.".repeat(9)}`);
+  assert.equal(long.status, 400);
 });
 
 test("/api/live reports the pipeline from ct_stats and the number of names", async () => {

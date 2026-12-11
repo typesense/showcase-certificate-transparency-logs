@@ -1,5 +1,5 @@
 import type { Lookalike } from "../lookalikes.ts";
-import { skeletonize } from "../normalize.ts";
+import { wordSpans } from "../normalize.ts";
 import type { MatchType } from "../typesense.ts";
 
 export interface Segment {
@@ -7,17 +7,15 @@ export interface Segment {
   hit?: true;
 }
 
-export function hostnameSegments(hostname: string, matchedToken: string): Segment[] {
+export function hostnameSegments(hostname: string, from: number, to: number): Segment[] {
+  const spans = wordSpans(hostname);
+  const first = spans[from];
+  const last = spans[to];
+  if (!first || !last || to < from) return [{ text: hostname }];
   const segments: Segment[] = [];
-  for (const [i, part] of hostname.split(/([.\-_]+)/).entries()) {
-    if (part === "") continue;
-    const isWord = i % 2 === 0;
-    const hit = isWord && (part === matchedToken || skeletonize(part) === matchedToken);
-    const last = segments.at(-1);
-    if (hit) segments.push({ text: part, hit: true });
-    else if (last && !last.hit) last.text += part;
-    else segments.push({ text: part });
-  }
+  if (first.start > 0) segments.push({ text: hostname.slice(0, first.start) });
+  segments.push({ text: hostname.slice(first.start, last.end), hit: true });
+  if (last.end < hostname.length) segments.push({ text: hostname.slice(last.end) });
   return segments;
 }
 
@@ -36,7 +34,7 @@ export function searchResultView({ host, match }: Lookalike): SearchResultView {
     hostname: host.hostname,
     display,
     ...(host.hostname_unicode ? { punycode: host.hostname } : {}),
-    segments: hostnameSegments(display, match.matchedToken),
+    segments: hostnameSegments(display, match.from, match.to),
     match_type: match.matchType,
     seen_at: host.seen_at,
   };

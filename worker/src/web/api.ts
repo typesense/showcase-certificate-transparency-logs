@@ -1,6 +1,7 @@
 import { Client } from "typesense";
 import type { Config } from "../config.ts";
 import { findLookalikes } from "../lookalikes.ts";
+import { parseSearchTerm } from "../normalize.ts";
 import { HOSTS_COLLECTION, STATS_COLLECTION, type HostDocument } from "../typesense.ts";
 import { recentView, searchResultView } from "./views.ts";
 
@@ -38,14 +39,21 @@ function intParam(params: URLSearchParams, name: string, fallback: number, min: 
   return value;
 }
 
+const MIN_TERM_LETTERS = 2;
+const MAX_TERM_LENGTH = 253;
+const MAX_TERM_WORDS = 8;
+
 export async function searchNames(client: Client, params: URLSearchParams) {
-  const term = params.get("term")?.trim().toLowerCase() ?? "";
-  if (!/^[\p{L}\p{N}-]{3,63}$/u.test(term)) {
-    throw new BadRequest("term must be 3 to 63 letters, digits or hyphens");
+  const term = parseSearchTerm(params.get("term") ?? "");
+  if (term.words.join("").length < MIN_TERM_LETTERS) {
+    throw new BadRequest(`term must have at least ${MIN_TERM_LETTERS} letters or digits`);
   }
-  const search = await findLookalikes(client, [], term);
+  if (term.text.length > MAX_TERM_LENGTH || term.words.length > MAX_TERM_WORDS) {
+    throw new BadRequest(`term must be at most ${MAX_TERM_LENGTH} characters and ${MAX_TERM_WORDS} words`);
+  }
+  const search = await findLookalikes(client, [], term.text);
   return {
-    term,
+    term: term.text,
     searchTimeMs: search.searchTimeMs,
     found: Math.max(search.found, search.results.length),
     results: search.results.map(searchResultView),

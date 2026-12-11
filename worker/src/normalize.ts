@@ -22,8 +22,33 @@ const LABEL = /^[a-z0-9_-]{1,63}$/;
 
 export const TOKEN_SEPARATORS = [".", "-", "_"];
 
-export function tokenize(hostname: string): string[] {
-  return hostname.split(/[.\-_]+/).filter(Boolean);
+const WORD = /[\p{L}\p{M}\p{N}]+/gu;
+
+export interface WordSpan {
+  word: string;
+  start: number;
+  end: number;
+}
+
+export function wordSpans(text: string): WordSpan[] {
+  return [...text.matchAll(WORD)].map((m) => ({ word: m[0], start: m.index, end: m.index + m[0].length }));
+}
+
+export function wordsOf(text: string): string[] {
+  return text.match(WORD) ?? [];
+}
+
+export interface SearchTerm {
+  text: string;
+  words: string[];
+}
+
+export function parseSearchTerm(raw: string): SearchTerm {
+  let text = raw.trim().toLowerCase().normalize("NFC").replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
+  text = text.split(/[/?#]/, 1)[0]!.replace(/:\d*$/, "");
+  if (text.includes("xn--")) text = text.split(/\s+/).map(toUnicode).join(" ");
+  text = text.replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, "");
+  return { text, words: wordsOf(text) };
 }
 
 export function toUnicode(hostname: string): string {

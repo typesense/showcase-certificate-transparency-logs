@@ -92,7 +92,7 @@ const HOW_IT_MATCHED = {
 };
 
 const MATCH_TIPS = {
-  exact: "The word you typed appears on its own between dots or hyphens.",
+  exact: "The name contains exactly what you typed, as whole words between dots or hyphens.",
   homoglyph: "Matches once look-alike characters are treated as the same letter, such as 0 and o, 1 and l, or a Cyrillic а and a Latin a.",
   embedded: "Your word appears inside a longer word. Typesense's infix search finds these.",
   typo: "One or two letters differ. Typesense's typo tolerance finds these.",
@@ -127,7 +127,7 @@ function realName(view) {
     : null;
 }
 
-const MIN_CHARS = 3;
+const MIN_LETTERS = 2;
 const PANEL_ROWS = 6;
 const state = { hosts: 0, retentionText: "hour" };
 const search = { seq: 0, controller: null, timer: 0, showAll: false, data: null, demo: false };
@@ -173,7 +173,7 @@ function renderPanel() {
   $("#panel-list").replaceChildren(...shown.map(resultRow));
   const empty = $("#panel-empty");
   empty.hidden = n > 0;
-  empty.textContent = `No names from the last ${state.retentionText} match “${data.term}”. Try another word.`;
+  empty.textContent = `No names from certificates issued in the last ${state.retentionText} match “${data.term}”. Try another word or domain.`;
   const all = $("#panel-all");
   all.hidden = n <= PANEL_ROWS;
   all.textContent = search.showAll ? "Show fewer" : "Show more";
@@ -209,7 +209,7 @@ function onQuery(delay) {
   const term = $("#q").value.trim().toLowerCase();
   clearTimeout(search.timer);
   for (const b of document.querySelectorAll("#try button")) b.setAttribute("aria-pressed", String(b.textContent === term));
-  if (term.length < MIN_CHARS) {
+  if (term.replace(/[^\p{L}\p{M}\p{N}]/gu, "").length < MIN_LETTERS) {
     search.seq++;
     search.controller?.abort();
     setSpeed("");

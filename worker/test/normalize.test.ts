@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeHostname, skeletonize, tokenize } from "../src/normalize.ts";
+import { normalizeHostname, parseSearchTerm, skeletonize, wordSpans, wordsOf } from "../src/normalize.ts";
 
 const CYRILLIC_PAYPAL = "p\u0430ypal.com";
 const CYRILLIC_PAYPAL_PUNYCODE = "xn--pypal-4ve.com";
@@ -55,6 +55,25 @@ test("normalizeHostname rejects IPs, non-public names and malformed names", () =
   }
 });
 
-test("tokenize splits on dots, hyphens and underscores", () => {
-  assert.deepEqual(tokenize("a.paypal-secure_login.com"), ["a", "paypal", "secure", "login", "com"]);
+test("wordsOf splits on dots, hyphens, underscores and anything else that isn't a letter or digit", () => {
+  assert.deepEqual(wordsOf("a.paypal-secure_login.com"), ["a", "paypal", "secure", "login", "com"]);
+  assert.deepEqual(wordsOf("pizza  hut!"), ["pizza", "hut"]);
+  assert.deepEqual(wordsOf("polizei-münchen.de"), ["polizei", "münchen", "de"]);
+  assert.deepEqual(wordSpans("a1.typesense.net")[1], { word: "typesense", start: 3, end: 12 });
+});
+
+test("parseSearchTerm turns what people paste into the words of a name", () => {
+  const cases: Array<[string, string, string[]]> = [
+    ["typesense.net", "typesense.net", ["typesense", "net"]],
+    ["  TypeSense.NET. ", "typesense.net", ["typesense", "net"]],
+    ["*.typesense.net", "typesense.net", ["typesense", "net"]],
+    ["https://cloud.typesense.org/clusters?id=1#top", "cloud.typesense.org", ["cloud", "typesense", "org"]],
+    ["typesense.net:443", "typesense.net", ["typesense", "net"]],
+    ["xn--mnchen-3ya.de", "münchen.de", ["münchen", "de"]],
+    ["pizza hut", "pizza hut", ["pizza", "hut"]],
+    ["-test-", "test", ["test"]],
+    ["_dmarc", "dmarc", ["dmarc"]],
+    ["...", "", []],
+  ];
+  for (const [raw, text, words] of cases) assert.deepEqual(parseSearchTerm(raw), { text, words }, raw);
 });

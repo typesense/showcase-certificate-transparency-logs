@@ -1,5 +1,5 @@
 import type { Brand } from "./config.ts";
-import { skeletonize, tokenize } from "./normalize.ts";
+import { skeletonize, toUnicode, wordSpans, wordsOf } from "./normalize.ts";
 import type { MatchType, Severity } from "./typesense.ts";
 
 export function editDistance(a: string, b: string): number {
@@ -31,6 +31,8 @@ export interface Classification {
   matchType: MatchType;
   severity: Severity;
   matchedToken: string;
+  from: number;
+  to: number;
 }
 
 export interface CandidateHost {
@@ -44,45 +46,92 @@ function isOwned(brand: Brand, hostname: string): boolean {
   return brand.ownedDomains.some((d) => hostname === d || hostname.endsWith(`.${d}`));
 }
 
+function runsSpelling(words: string[], target: string, usable: boolean[]): Array<[number, number]> {
+  const runs: Array<[number, number]> = [];
+  for (let from = 0; from < words.length; from++) {
+    let joined = "";
+    for (let to = from; to < words.length && usable[to]; to++) {
+      joined += words[to];
+      if (!target.startsWith(joined)) break;
+      if (joined === target) {
+        runs.push([from, to]);
+        break;
+      }
+    }
+  }
+  return runs;
+}
+
 export function classifyMatch(brand: Brand, term: string, host: CandidateHost): Classification | null {
   if (isOwned(brand, host.hostname)) return null;
+  const query = wordsOf(term.toLowerCase().normalize("NFC"));
+  if (query.length === 0) return null;
+  const skelQuery = query.map(skeletonize);
+  const joined = query.join("");
+  const skelJoined = skelQuery.join("");
+
+  const spans = wordSpans(toUnicode(host.hostname));
+  const words = spans.map((s) => s.word);
+  const skel = wordsOf(host.skeleton);
+  if (skel.length !== words.length) return null;
 
   const ignored = brand.ignoreTokens ?? [];
-  const isIgnored = (token: string) => ignored.some((word) => token.includes(word) || token.includes(skeletonize(word)));
-  const rawTokens = tokenize(host.hostname).filter((t) => !isIgnored(t));
-  const skelTokens = tokenize(host.skeleton).filter((t) => !isIgnored(t));
-  const skelTerm = skeletonize(term);
+  const usable = words.map((w, i) => !ignored.some((x) => w.includes(x) || skel[i]!.includes(skeletonize(x))));
 
-  const label = host.registered_domain.slice(0, -(host.public_suffix.length + 1));
-  const labelTokens = new Set(tokenize(label));
-  const labelSkelTokens = new Set(tokenize(skeletonize(label)));
+  const suffixWords = wordsOf(toUnicode(host.public_suffix)).length;
+  const labelEnd = words.length - suffixWords - 1;
+  const labelStart = labelEnd - (wordsOf(toUnicode(host.registered_domain)).length - suffixWords) + 1;
+  const inLabel = ([from, to]: [number, number]) => from <= labelEnd && to >= labelStart;
+  const pick = (runs: Array<[number, number]>) => runs.find(inLabel) ?? runs[0];
+  const result = (matchType: MatchType, severity: Severity, [from, to]: [number, number]): Classification => ({
+    matchType,
+    severity,
+    matchedToken: toUnicode(host.hostname).slice(spans[from]!.start, spans[to]!.end),
+    from,
+    to,
+  });
 
-  const exact = rawTokens.find((t) => t === term);
-  if (exact) {
-    return { matchType: "exact", severity: labelTokens.has(exact) ? "high" : "medium", matchedToken: exact };
+  const exact = pick(runsSpelling(words, joined, usable));
+  if (exact) return result("exact", inLabel(exact) ? "high" : "medium", exact);
+
+  const homoglyph = pick(runsSpelling(skel, skelJoined, usable));
+  if (homoglyph) return result("homoglyph", "high", homoglyph);
+
+  const embedded: Array<[number, number]> = [];
+  for (let i = 0; i < skel.length; i++) {
+    if (usable[i] && skel[i]!.includes(skelJoined)) embedded.push([i, i]);
   }
-
-  const homoglyph = skelTokens.find((t) => t === skelTerm);
-  if (homoglyph) return { matchType: "homoglyph", severity: "high", matchedToken: homoglyph };
-
-  const embedded = skelTokens.find((t) => t.includes(skelTerm));
-  if (embedded) {
-    return { matchType: "embedded", severity: labelSkelTokens.has(embedded) ? "high" : "medium", matchedToken: embedded };
-  }
-
-  const budget = maxTyposFor(brand, term);
-  let best: { token: string; distance: number } | undefined;
-  for (const token of skelTokens) {
-    const candidates = [token, token.slice(0, skelTerm.length), token.slice(0, skelTerm.length + 1)];
-    if (skelTerm.length > 4) candidates.push(token.slice(0, skelTerm.length - 1));
-    for (const candidate of candidates) {
-      if (candidate.length < 3) continue;
-      const distance = editDistance(skelTerm, candidate);
-      if (distance <= budget && (!best || distance < best.distance)) best = { token, distance };
+  const n = skelQuery.length;
+  for (let i = 0; n > 1 && i + n <= skel.length; i++) {
+    const window = skel.slice(i, i + n);
+    if (
+      usable.slice(i, i + n).every(Boolean) &&
+      window[0]!.endsWith(skelQuery[0]!) &&
+      window[n - 1]!.startsWith(skelQuery[n - 1]!) &&
+      window.slice(1, -1).every((w, k) => w === skelQuery[k + 1])
+    ) {
+      embedded.push([i, i + n - 1]);
     }
+  }
+  const inside = pick(embedded);
+  if (inside) return result("embedded", inLabel(inside) ? "high" : "medium", inside);
+
+  const budget = maxTyposFor(brand, joined);
+  const last = skelQuery[n - 1]!;
+  let best: { run: [number, number]; distance: number } | undefined;
+  for (let i = 0; i + n <= skel.length; i++) {
+    if (!usable.slice(i, i + n).every(Boolean)) continue;
+    let distance = 0;
+    for (let k = 0; k < n - 1; k++) distance += editDistance(skelQuery[k]!, skel[i + k]!);
+    const token = skel[i + n - 1]!;
+    const candidates = [token, token.slice(0, last.length), token.slice(0, last.length + 1)];
+    if (last.length > 4) candidates.push(token.slice(0, last.length - 1));
+    const tail = Math.min(...candidates.filter((c) => c.length >= 3).map((c) => editDistance(last, c)));
+    distance += tail;
+    if (distance <= budget && (!best || distance < best.distance)) best = { run: [i, i + n - 1], distance };
   }
   if (!best || best.distance === 0) return null;
 
-  const severity: Severity = labelSkelTokens.has(best.token) && best.distance === 1 ? "medium" : "low";
-  return { matchType: "typo", severity, matchedToken: best.token };
+  const severity: Severity = inLabel(best.run) && best.distance === 1 ? "medium" : "low";
+  return result("typo", severity, best.run);
 }
