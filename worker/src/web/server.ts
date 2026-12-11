@@ -9,7 +9,7 @@ const STATIC_FILES: Record<string, { file: string; type: string }> = {
   "/": { file: "index.html", type: "text/html; charset=utf-8" },
   "/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
   "/style.css": { file: "style.css", type: "text/css; charset=utf-8" },
-  "/typesense-logo-dark.svg": { file: "typesense-logo-dark.svg", type: "image/svg+xml" },
+  "/typesense-logo.svg": { file: "typesense-logo.svg", type: "image/svg+xml" },
   "/favicon.png": { file: "favicon.png", type: "image/png" },
   "/apple-touch-icon.png": { file: "apple-touch-icon.png", type: "image/png" },
 };

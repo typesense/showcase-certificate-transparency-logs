@@ -14,20 +14,6 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="nav-wrap">
-    <nav class="nav" aria-label="Main">
-      <a class="logo" href="https://typesense.org" rel="noopener">
-        <img src="/typesense-logo-dark.svg" width="165" height="34" alt="Typesense">
-      </a>
-      <span class="nav-tag">Showcase</span>
-      <div class="nav-links">
-        <a href="#how">How it works</a>
-        <a href="https://github.com/typesense/showcase-certificate-transparency-logs" rel="noopener">Source code</a>
-        <a class="nav-cta" href="https://cloud.typesense.org" rel="noopener">Typesense Cloud</a>
-      </div>
-    </nav>
-  </header>
-
   <main>
     <section class="hero">
       <p class="status" id="status" data-state="connecting">
@@ -35,6 +21,10 @@
         <span id="status-text">Connecting…</span>
       </p>
       <h1>Search every new HTTPS certificate,<br><span class="blue">live</span></h1>
+      <p class="powered">
+        powered by
+        <a href="https://typesense.org" rel="noopener"><img src="/typesense-logo.svg" width="165" height="34" alt="Typesense"></a>
+      </p>
       <p class="lede">
         Every HTTPS certificate is published in public Certificate Transparency logs.
         This demo indexes the website names on new certificates as they're issued and searches
@@ -47,9 +37,9 @@
         <form class="search" id="search-form" role="search">
           <label class="visually-hidden" for="q">Search website names</label>
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-          <input id="q" type="search" placeholder="Search website names, like pizza or cloud" autocomplete="off" spellcheck="false" maxlength="63" aria-controls="panel">
+          <input id="q" type="search" placeholder="Search website names, like pizza or typesense.net" autocomplete="off" spellcheck="false" maxlength="253" aria-controls="panel">
           <span class="speed" id="speed" tabindex="0" hidden
-            data-tip="How long Typesense took to search every name from the last hour. It runs two searches at once (typo-tolerant and in-word), and this is the slower one, as Typesense reports it. Your network adds the rest."></span>
+            data-tip="How long Typesense took to search every name from the last hour. It runs up to four searches at once (exact words, look-alikes, typo-tolerant and in-word), and this is the slowest one, as Typesense reports it. Your network adds the rest."></span>
         </form>
 
         <div class="panel" id="panel" hidden aria-live="polite">
@@ -132,7 +122,7 @@
         <li>
           <span class="step-num step-lime" aria-hidden="true">3</span>
           <h3>Search that forgives</h3>
-          <p>Each search runs a typo-tolerant prefix query and an in-word query in parallel, and matches across look-alike characters such as 0 and o, so close spellings still find each other.</p>
+          <p>Search for a word or a whole domain. Typesense finds names with your exact words first, then look-alikes such as 0 for o, your word inside longer words, and close spellings.</p>
         </li>
       </ol>
     </section>
@@ -140,6 +130,10 @@
 
   <footer class="footer">
     <p>Built with <a href="https://typesense.org" rel="noopener">Typesense</a>. Website names come from public Certificate Transparency logs. This page shows them as text and never links to the sites themselves.</p>
+    <p class="footer-links">
+      <a href="https://github.com/typesense/showcase-certificate-transparency-logs" rel="noopener">Source code</a>
+      <a href="https://cloud.typesense.org" rel="noopener">Try Typesense Cloud</a>
+    </p>
   </footer>
 
   <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
