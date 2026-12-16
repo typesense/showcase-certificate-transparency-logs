@@ -5,7 +5,7 @@ Search the website names on every new HTTPS certificate, live. Powered by
 
 **Live demo:** https://showcase-certificate-transparency-logs.vercel.app
 
-![The search page: a search for pizza returns names like pizza-kert.hu in 47 ms, under the line "powered by Typesense"](docs/screenshot.png)
+![The search page: a "Last hour only" badge above the search box, and a search for pizza that returns names like hilden-pizza.de in 4 ms](docs/screenshot.png)
 
 Every HTTPS certificate is published in public Certificate Transparency (CT)
 logs, over a thousand certificates a second. This project reads those logs as

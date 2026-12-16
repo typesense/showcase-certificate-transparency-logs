@@ -33,11 +33,21 @@
       </p>
 
       <div class="demo">
-        <p class="demo-hint">Search every website name from the last hour</p>
+        <p class="window" id="window">
+          <strong class="window-scope">
+            <svg class="window-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            <span id="window-label">Last hour only</span>
+          </strong>
+          <span class="window-range">
+            <span>Older certificates aren't searchable here</span>
+            <button type="button" class="tip" aria-label="Why only the last hour"
+              data-tip="This demo keeps each name for an hour, then deletes it, so a name is searchable only if its certificate was issued in that window. crt.sh has every certificate ever logged.">i</button>
+          </span>
+        </p>
         <form class="search" id="search-form" role="search">
           <label class="visually-hidden" for="q">Search website names</label>
           <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-          <input id="q" type="search" placeholder="Search website names, like pizza or typesense.net" autocomplete="off" spellcheck="false" maxlength="253" aria-controls="panel">
+          <input id="q" type="search" placeholder="Search the last hour of names, like pizza or typesense.net" autocomplete="off" spellcheck="false" maxlength="253" aria-controls="panel">
           <span class="speed" id="speed" tabindex="0" hidden
             data-tip="How long Typesense took to search every name from the last hour. It runs up to four searches at once (exact words, look-alikes, typo-tolerant and in-word), and this is the slowest one, as Typesense reports it. Your network adds the rest."></span>
         </form>
