@@ -163,6 +163,18 @@ function setSpeed(text) {
   el.textContent = text;
 }
 
+function noMatches(term) {
+  const link = (href, text) => h("a", { href, target: "_blank", rel: "noopener noreferrer", text });
+  const older = term.includes(".")
+    ? [link(`https://crt.sh/?q=${encodeURIComponent(term)}`, `Look up ${term} on crt.sh ↗`), " to see its older certificates."]
+    : [link("https://crt.sh/", "crt.sh ↗"), " searches every certificate ever logged."];
+  return [
+    h("strong", { text: `No certificate issued in the last ${state.retentionText} has a name matching “${term}”.` }),
+    "Older certificates aren't searchable here. ",
+    ...older,
+  ];
+}
+
 function renderPanel() {
   const data = search.data;
   const n = data.results.length;
@@ -173,12 +185,12 @@ function renderPanel() {
   $("#panel-list").replaceChildren(...shown.map(resultRow));
   const empty = $("#panel-empty");
   empty.hidden = n > 0;
-  empty.textContent = `No names from certificates issued in the last ${state.retentionText} match “${data.term}”. Try another word or domain.`;
+  if (n === 0) empty.replaceChildren(...noMatches(data.term));
   const all = $("#panel-all");
   all.hidden = n <= PANEL_ROWS;
   all.textContent = search.showAll ? "Show fewer" : "Show more";
   const found = data.found ?? n;
-  $("#panel-summary").textContent = `${number.format(found)} ${found === 1 ? "match" : "matches"} among ${compact.format(state.hosts)} names`;
+  $("#panel-summary").textContent = `${number.format(found)} ${found === 1 ? "match" : "matches"} among ${compact.format(state.hosts)} names from the last ${state.retentionText}`;
   $("#panel-query").textContent = JSON.stringify(data.queries, null, 2);
   if (tipOwner && !tipOwner.isConnected) hideTip();
 }
@@ -382,6 +394,7 @@ async function loadLive() {
   for (const el of document.querySelectorAll(".retention")) el.textContent = live.retentionHours === 1 ? "an hour" : state.retentionText;
   $("#s-hosts").textContent = compact.format(live.hosts);
   $("#s-hosts-label").textContent = `Website names from the last ${state.retentionText}`;
+  $("#window-label").textContent = `Last ${state.retentionText} only`;
   if (live.pipeline) {
     $("#s-rate").textContent = number.format(live.pipeline.certsPerSecond);
     $("#s-logs").textContent = number.format(live.pipeline.logsActive);
