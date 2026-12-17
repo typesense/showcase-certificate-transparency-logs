@@ -10,12 +10,11 @@ Search the website names on every new HTTPS certificate, live. Powered by
 Every HTTPS certificate is published in public Certificate Transparency (CT)
 logs, over a thousand certificates a second. This project reads those logs as
 they grow and indexes each new website name in Typesense within seconds. The
-last hour of names stays searchable. That is about 1.1 to 1.4 million names, and
-most searches take 40 to 90 ms.
+last hour of names stays searchable. That is about 1.1 to 1.4 million names.
 
-You can search for a word, several words, or a whole domain such as
-`typesense.net`. The search forgives typos, finds a word inside a longer word,
-and matches look-alike characters, so `paypa1` finds `paypal`.
+You can search for a word, several words, or a whole domain. The search
+forgives typos, finds a word inside a longer word, and matches look-alike
+characters, so `paypa1` finds `paypal`.
 
 ## How it works
 
